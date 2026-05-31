@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>PinkChat · 1v1 Pro</title>
+  <style>
+    :root {
+      --pink: #ff6b81;
+      --pink-light: #ffb6c1;
+      --bg: #fff5f7;
+      --white: #fff;
+      --text: #4a4a4a;
+      --sub: #999;
+      --border: #f0e0e5;
+    }
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+      background: #fce4ec;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .phone {
+      width: 100%;
+      height: 100%;
+      max-width: 420px;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+    @media (min-width: 768px) {
+      .phone {
+        height: 90vh;
+        max-height: 850px;
+        border-radius: 28px;
+        box-shadow: 0 20px 50px rgba(255, 107, 129, 0.2);
+      }
+    }
+
+    .splash {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #ffb6c1, #ffc0cb, #ffe0ec);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      transition: opacity 0.6s, transform 0.6s;
+    }
+    .splash.hide {
+      opacity: 0;
+      transform: scale(1.1);
+      pointer-events: none;
+    }
+    .splash h1 {
+      font-size: 28px;
+      color: white;
+      margin: 12px 0;
+    }
+    .splash .sub {
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.85);
+    }
+    .splash .splash-card {
+      background: rgba(255, 255, 255, 0.3);
+      backdrop-filter: blur(10px);
+      border-radius: 16px;
+      padding: 14px 20px;
+      margin-top: 20px;
+      color: white;
+      font-size: 13px;
+    }
+    .splash button {
+      margin-top: 30px;
+      padding: 12px 40px;
+      border-radius: 25px;
+      border: none;
+      background: white;
+      color: #ff6b81;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .screen {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      overflow: hidden;
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .screen.active {
+      display: flex;
+    }
+    .topbar {
+      height: 50px;
+      display: flex;
+      align-items: center;
+      padding: 0 14px;
+      background: linear-gradient(135deg, var(--pink-light), #ff9eac);
+      color: white;
+      font-weight: 600;
+      font-size: 16px;
+      flex-shrink: 0;
+      gap: 10px;
+      z-index: 10;
+    }
+    .topbar .title {
+      flex: 1;
+      text-align: center;
+    }
+    .topbar button {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      border: none;
+      color: white;
+      cursor: pointer;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .chat-bg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.15;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .list-item {
+      display: flex;
+      align-items: center;
+      padding: 12px 14px;
+      background: white;
+      margin: 4px 10px;
+      border-radius: 16px;
+      cursor: pointer;
+      gap: 10px;
+    }
+    .avatar {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ffb6c1, #ff9eac);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: visible;
+      border: 2px solid #ffe0e8;
+      position: relative;
+    }
+    .avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+    }
+    .accessory {
+      position: absolute;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .item-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .item-name {
+      font-weight: 600;
+      font-size: 15px;
+      color: var(--text);
+    }
+    .item-sub {
+      font-size: 12px;
+      color: var(--sub);
+    }
+    .msg-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+      z-index: 1;
+    }
+    .msg-row {
+      display: flex;
+      gap: 6px;
+      align-items: flex-end;
+    }
+    .msg-row.me {
+      flex-direction: row-reverse;
+    }
+    .msg-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ffb6c1, #ff9eac);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: visible;
+      border: 1.5px solid #ffe0e8;
+      position: relative;
+      cursor: pointer;
+    }
+    .bubble {
+      max-width: 70%;
+      padding: 10px 14px;
+      border-radius: 18px;
+      font-size: 14px;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+    .msg-row.other .bubble {
+      background: rgba(255, 255, 255, 0.85);
+      border-radius: 18px 18px 18px 4px;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .msg-row.me .bubble {
+      background: rgba(255, 182, 193, 0.85);
+      border-radius: 18px 18px 4px 18px;
+      color: white;
+    }
+    .msg-image {
+      max-width: 180px;
+      border-radius: 12px;
+    }
+    .msg-sticker {
+      max-width: 100px;
+      border-radius: 8px;
+    }
+    .msg-time {
+      font-size: 10px;
+      color: #bbb;
+      text-align: center;
+      margin: 6px 0;
+    }
+    .transfer-bubble {
+      background: #fff5f7 !important;
+      border: 1.5px solid #ffb6c1 !important;
+      border-radius: 12px !important;
+      padding: 14px !important;
+      text-align: center;
+    }
+    .gift-bubble {
+      background: linear-gradient(135deg, #ffe0ec, #fff0f5) !important;
+      border: 1.5px solid #ffb6c1 !important;
+      border-radius: 16px !important;
+      padding: 12px !important;
+      text-align: center;
+      animation: giftPop 0.5s ease;
+    }
+    @keyframes giftPop {
+      0% {
+        transform: scale(0.5);
+        opacity: 0;
+      }
+      100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+    .intimacy-bar {
+      height: 4px;
+      background: #f0e0e5;
+      border-radius: 2px;
+      margin-top: 2px;
+      overflow: hidden;
+    }
+    .intimacy-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #ffb6c1, #ff6b81);
+      border-radius: 2px;
+      transition: width 0.5s;
+    }
+    .read-indicator {
+      font-size: 10px;
+      color: #bbb;
+      text-align: right;
+      margin-top: 2px;
+    }
+    .typing-indicator {
+      font-size: 11px;
+      color: #bbb;
+      padding: 4px 12px;
+      font-style: italic;
+      display: none;
+    }
+    .typing-indicator.show {
+      display: block;
+    }
+    .input-bar {
+      display: flex;
+      align-items: flex-end;
+      padding: 8px 10px;
+      background: rgba(255, 255, 255, 0.9);
+      border-top: 1px solid var(--border);
+      gap: 6px;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 1;
+    }
+    .input-bar .btn-sm {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1.5px solid #f0d0d8;
+      background: #fff5f7;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 15px;
+    }
+    .input-bar textarea {
+      flex: 1;
+      border: 1.5px solid #f0d0d8;
+      border-radius: 20px;
+      padding: 8px 14px;
+      font-size: 14px;
+      resize: none;
+      outline: none;
+      background: #fff5f7;
+      max-height: 70px;
+      font-family: inherit;
+    }
+    .btn-send {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--pink);
+      border: none;
+      color: white;
+      cursor: pointer;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+    .quick-reply-bar {
+      display: flex;
+      gap: 6px;
+      padding: 6px 10px;
+      background: rgba(255, 245, 247, 0.9);
+      overflow-x: auto;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 1;
+    }
+    .quick-reply-chip {
+      padding: 6px 12px;
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      font-size: 12px;
+      white-space: nowrap;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.4);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-overlay.show {
+      display: flex;
+    }
+    .modal-box {
+      background: white;
+      border-radius: 20px;
+      padding: 20px;
+      width: 85%;
+      max-width: 350px;
+      max-height: 75vh;
+      overflow-y: auto;
+      position: relative;
+      text-align: center;
+    }
+    .modal-box .close {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #fce4ec;
+      border: none;
+      cursor: pointer;
+      font-size: 14px;
+      color: var(--pink);
+    }
+    .modal-box h3 {
+      color: var(--text);
+      margin-bottom: 12px;
+    }
+    .modal-box input,
+    .modal-box select {
+      width: 100%;
+      padding: 10px;
+      border: 1.5px solid #f0d0d8;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      font-size: 14px;
+      outline: none;
+    }
+    .modal-box .btn {
+      display: inline-block;
+      padding: 10px 20px;
+      background: var(--pink);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      cursor: pointer;
+      margin: 4px;
+      font-weight: 600;
+    }
+    .modal-box .btn.secondary {
+      background: #fce4ec;
+      color: var(--pink);
+    }
+    .game-result {
+      font-size: 40px;
+      margin: 15px 0;
+    }
+    .status-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 4px;
+    }
+    .status-dot.online {
+      background: #4cd137;
+    }
+    .status-dot.busy {
+      background: #ffa502;
+    }
+    .status-dot.away {
+      background: #bbb;
+    }
+    .pat-toast {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(0, 0, 0, 0.75);
+      color: white;
+      padding: 10px 20px;
+      border-radius: 20px;
+      font-size: 14px;
+      z-index: 300;
+      animation: patFade 2s ease forwards;
+    }
+    @keyframes patFade {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.8);
+      }
+      20% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -50%) translateY(-20px);
+      }
+    }
+    .search-highlight {
+      background: #ffe066;
+      padding: 0 2px;
+      border-radius: 2px;
+    }
+  </style>
+</head>
+<body>
+  <div class="phone" id="app">
+    <div class="splash" id="splash">
+      <div style="font-size:60px;">💖</div>
+      <h1 id="splashTitle">欢迎回家</h1>
+      <div class="sub" id="splashStatus"></div>
+      <div class="splash-card" id="splashCard"></div>
+      <button onclick="enterApp()">进入聊天</button>
+    </div>
+
+    <div class="screen active" id="screen-chat">
+      <img class="chat-bg" id="chatBg" src="" style="display:none;">
+      <div class="topbar">
+        <button onclick="openScreen('settings')">⚙️</button>
+        <span class="title" id="chatTitle">陈雅静</span>
+        <button onclick="showGameMenu()">🎮</button>
+      </div>
+      <div style="text-align:center;padding:4px;font-size:12px;color:#999;position:relative;z-index:1;" id="chatStatusBar">在线</div>
+      <div style="display:flex;align-items:center;gap:8px;padding:4px 12px;font-size:11px;color:#999;position:relative;z-index:1;">
+        <span onclick="openDiary()" style="cursor:pointer;color:var(--pink);">📔 日记</span>
+        <span onclick="openSearch()" style="cursor:pointer;color:var(--pink);">🔍 搜索</span>
+        <span style="flex:1;"></span>
+        <span id="intimacyDisplay">Lv.1</span>
+        <div style="width:60px;" class="intimacy-bar"><div class="intimacy-fill" id="intimacyFill" style="width:0%;"></div></div>
+      </div>
+      <div class="msg-area" id="msgArea"></div>
+      <div class="typing-indicator" id="typingIndicator">对方正在输入...</div>
+      <div class="quick-reply-bar" id="quickReplyBar"></div>
+      <div class="input-bar">
+        <button class="btn-sm" onclick="document.getElementById('imgFile').click()">🖼</button>
+        <button class="btn-sm" onclick="sendSticker()">😊</button>
+        <button class="btn-sm" id="voiceToggle" onclick="toggleVoice()">🎤</button>
+        <textarea id="msgInput" placeholder="输入消息..." rows="1"></textarea>
+        <button class="btn-sm" id="secretToggle" onclick="toggleSecret()">🤫</button>
+        <button class="btn-send" onclick="sendMsg()">▶</button>
+        <button id="voiceBtn" style="display:none;flex:1;padding:10px;border-radius:20px;background:var(--pink);color:white;border:none;cursor:pointer;" onmousedown="startVoice()" onmouseup="stopVoice()">按住说话</button>
+        <input type="file" id="imgFile" accept="image/*" style="display:none;" onchange="sendImage()">
+      </div>
+    </div>
+
+    <div class="screen" id="screen-settings">
+      <div class="topbar"><button onclick="openScreen('chat')">←</button><span class="title">设置</span></div>
+      <div style="padding:10px;overflow-y:auto;flex:1;">
+        <div class="list-item" onclick="editProfile()">👤 编辑我的资料</div>
+        <div class="list-item" onclick="editPartner()">💕 编辑对方资料</div>
+        <div class="list-item" onclick="showAccessory()">🎀 头像挂件</div>
+        <div class="list-item" onclick="customTheme()">🎨 自定义主题</div>
+        <div class="list-item" onclick="changeChatBg()">🖼️ 聊天背景</div>
+        <div class="list-item" onclick="manageAnniversaries()">📅 纪念日管理</div>
+        <div class="list-item" onclick="manageScheduled()">⏰ 定时消息</div>
+        <div class="list-item" onclick="setAutoMoment()">📢 对方发圈间隔</div>
+        <div class="list-item" onclick="setPatText()">👋 拍一拍设置</div>
+        <div class="list-item" onclick="setQuickReplies()">⚡ 快捷回复</div>
+        <div class="list-item" onclick="setHolidayMsg()">🎉 节日祝福语</div>
+        <div class="list-item" onclick="manageCards()">🃏 管理字卡</div>
+        <div class="list-item" onclick="manageStickers()">🖼️ 管理表情包</div>
+        <div class="list-item" onclick="showStats()">📊 聊天统计</div>
+        <div class="list-item" onclick="toggleNight()">🌙 夜间模式 <span id="nightLabel">关</span></div>
+        <div class="list-item" onclick="exportData()">📦 备份数据</div>
+        <div class="list-item" onclick="importData()">📥 恢复数据</div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="modalOverlay"><div class="modal-box" id="modalBox"></div></div>
+  </div>
+
+  <script>
+    const DB = {
+      user: { name: '我', avatar: '', status: '在线', signature: '今天也要开心哦', accessory: '' },
+      partner: { name: '陈雅静', avatar: '', status: '在线', signature: '热爱生活', accessory: '' },
+      chats: [],
+      cards: ['你好呀~', '今天开心！', '不错呢', '哈哈', '加油', '晚安好梦', '有道理', '太棒了', '想你了'],
+      stickers: [],
+      moments: [],
+      diary: [],
+      anniversaries: [],
+      scheduled: [],
+      settings: {
+        nightMode: false, theme: '#ffb6c1', autoMomentInterval: 30, patText: '拍了拍对方',
+        quickReplies: ['好的', '收到', '哈哈', '晚安'], chatStartDate: new Date().toISOString().split('T')[0],
+        streak: 0, lastChatDate: '', chatBg: '', holidayMsg: '节日快乐！🎉', intimacy: 0
+      },
+      intimacy: 0, secret: false, voiceMode: false, contextMsgIndex: null, partnerMomentTimer: null,
+      scheduledTimer: null, holidayTimer: null
+    };
+
+    function save() { localStorage.setItem('pinkchat_pro', JSON.stringify(DB)); }
+    function load() { const s = localStorage.getItem('pinkchat_pro'); if (s) try { Object.assign(DB, JSON.parse(s)); } catch (e) {} }
+    load();
+
+    function openScreen(name) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      const el = document.getElementById('screen-' + name);
+      if (el) el.classList.add('active');
+      if (name === 'chat') {
+        document.getElementById('chatTitle').textContent = DB.partner.name;
+        document.getElementById('chatStatusBar').innerHTML = getStatusDot(DB.partner.status) + DB.partner.status + ' · ' + (DB.partner.signature||'') + ' · 💕' + getChatDays() + '天';
+        if (DB.settings.chatBg) { document.getElementById('chatBg').src = DB.settings.chatBg; document.getElementById('chatBg').style.display = 'block'; }
+        else document.getElementById('chatBg').style.display = 'none';
+        renderMessages(); renderQuickReplies(); updateIntimacy();
+      }
+      if (name === 'settings') updateSettings();
+    }
+
+    function getStatusDot(s) { const cls = s==='在线'?'online':s==='忙碌'?'busy':'away'; return `<span class="status-dot ${cls}"></span>`; }
+    function getChatDays() { return Math.ceil((new Date()-new Date(DB.settings.chatStartDate))/(86400000)); }
+    function updateIntimacy() {
+      const lv = Math.floor(DB.intimacy / 50) + 1;
+      const pct = (DB.intimacy % 50) / 50 * 100;
+      document.getElementById('intimacyDisplay').textContent = 'Lv.' + lv;
+      document.getElementById('intimacyFill').style.width = pct + '%';
+    }
+
+    function avatarHTML(av, sz, acc) {
+      const accHTML = acc ? getAccessorySVG(acc, sz) : '';
+      return `<div class="avatar" style="width:${sz}px;height:${sz}px;">${av?`<img src="${av}">`:`<svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/></svg>`}${accHTML}</div>`;
+    }
+
+    function getAccessorySVG(type, sz) {
+      const s = sz/46;
+      const acc = {
+        '兔耳朵':`<svg class="accessory" style="top:${-18*s}px;left:${3*s}px;width:${40*s}px;height:${26*s}px;"><ellipse cx="8" cy="22" rx="5" ry="16" fill="#ffb6c1" stroke="white" stroke-width="1.5"/><ellipse cx="32" cy="22" rx="5" ry="16" fill="#ffb6c1" stroke="white" stroke-width="1.5"/></svg>`,
+        '猫耳朵':`<svg class="accessory" style="top:${-14*s}px;left:${1*s}px;width:${44*s}px;height:${22*s}px;"><polygon points="6,20 14,2 20,20" fill="#ffb6c1" stroke="white" stroke-width="1.5"/><polygon points="24,20 30,2 38,20" fill="#ffb6c1" stroke="white" stroke-width="1.5"/></svg>`,
+        '皇冠':`<svg class="accessory" style="top:${-20*s}px;left:${7*s}px;width:${32*s}px;height:${22*s}px;"><polygon points="2,20 7,4 13,13 16,2 19,13 25,4 30,20" fill="#ffd700" stroke="white" stroke-width="1.5"/></svg>`,
+        '蝴蝶结':`<svg class="accessory" style="top:${-7*s}px;left:${-4*s}px;width:${54*s}px;height:${26*s}px;"><polygon points="27,13 8,4 8,22" fill="#ff6b81" stroke="white" stroke-width="1"/><polygon points="27,13 46,4 46,22" fill="#ff6b81" stroke="white" stroke-width="1"/><circle cx="27" cy="13" r="4" fill="#ff8e9e"/></svg>`,
+        '星星':`<svg class="accessory" style="top:${-14*s}px;left:${9*s}px;width:${28*s}px;height:${28*s}px;"><polygon points="14,1 17,10 27,10 19,16 22,26 14,20 6,26 9,16 1,10 11,10" fill="#ffd700" stroke="white" stroke-width="1"/></svg>`
+      };
+      return acc[type]||'';
+    }
+
+    function formatTimeAgo(ts) {
+      const d = new Date(); const p = ts.split(':');
+      const m = new Date(d.getFullYear(),d.getMonth(),d.getDate(),parseInt(p[0]),parseInt(p[1]));
+      const diff = Math.floor((d-m)/1000);
+      if(diff<60) return '刚刚'; if(diff<3600) return Math.floor(diff/60)+'分钟前';
+      if(diff<86400) return Math.floor(diff/3600)+'小时前'; return ts;
+    }
+
+    function renderMessages() {
+      let html='',lt='';
+      DB.chats.forEach((m,i)=>{
+        if(m.time!==lt){html+=`<div class="msg-time">${formatTimeAgo(m.time)}</div>`;lt=m.time;}
+        const isMe=m.type==='me';
+        const av=isMe?avatarHTML(DB.user.avatar,30,DB.user.accessory):avatarHTML(DB.partner.avatar,30,DB.partner.accessory);
+        let content='';
+        if(m.transfer) content=`<div class="transfer-bubble"><div>💝</div><div style="font-size:22px;font-weight:700;">¥${m.transfer}</div>${m.note?`<div style="font-size:11px;color:#ff6b81;">${m.note}</div>`:''}</div>`;
+        else if(m.gift) content=`<div class="gift-bubble"><div style="font-size:30px;">${m.gift.icon}</div><div>${m.gift.text}</div>${m.gift.amount?`<div style="color:#ff6b81;">+¥${m.gift.amount}</div>`:''}</div>`;
+        else if(m.image) content=`<img src="${m.image}" class="msg-image">`;
+        else if(m.sticker) content=`<img src="${m.sticker}" class="msg-sticker">`;
+        else content=m.text||'';
+        const clickHandler=isMe?'':`onclick="viewPartnerMoments()" ondblclick="doPat()"`;
+        html+=`<div class="msg-row ${isMe?'me':'other'}"><div class="msg-avatar" ${clickHandler}>${av}</div><div class="bubble">${content}</div></div>`;
+        if(isMe&&m.read) html+=`<div class="read-indicator">已读</div>`;
+      });
+      document.getElementById('msgArea').innerHTML=html;
+      document.getElementById('msgArea').scrollTop=document.getElementById('msgArea').scrollHeight;
+    }
+
+    let longPressTimer;
+    function handleMsgDown(e,i){longPressTimer=setTimeout(()=>{DB.contextMsgIndex=i;showMsgMenu();},500);document.addEventListener('mouseup',clearLP);document.addEventListener('touchend',clearLP);}
+    function clearLP(){clearTimeout(longPressTimer);document.removeEventListener('mouseup',clearLP);document.removeEventListener('touchend',clearLP);}
+    function showMsgMenu(){document.getElementById('modalBox').innerHTML=`<button class="close" onclick="closeModal()">✕</button><h3>消息操作</h3><button class="btn" onclick="closeModal();quoteMsg()">💬 引用</button><button class="btn secondary" onclick="closeModal();deleteMsg()">🗑️ 删除</button>`;document.getElementById('modalOverlay').classList.add('show');}
+    function quoteMsg(){if(DB.contextMsgIndex===null)return;document.getElementById('msgInput').dataset.quote=DB.chats[DB.contextMsgIndex].text||'';document.getElementById('msgInput').placeholder='引用回复';}
+    function deleteMsg(){if(DB.contextMsgIndex!==null){DB.chats.splice(DB.contextMsgIndex,1);DB.contextMsgIndex=null;renderMessages();save();}}
+
+    function addMsg(type,data){
+      const t=new Date();data.time=`${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`;
+      data.type=type;data.read=false;DB.chats.push(data);
+      DB.intimacy++;updateIntimacy();renderMessages();save();
+      updateStreak();checkAnniversaries();checkHoliday();
+      if(type==='me'){markRead();showTyping();setTimeout(()=>{hideTyping();addMsg('other',{text:DB.cards[Math.floor(Math.random()*DB.cards.length)]});},1500+Math.random()*1500);}
+    }
+
+    function sendMsg(){
+      const input=document.getElementById('msgInput');const text=input.value.trim();if(!text)return;
+      const quote=input.dataset.quote||'';addMsg('me',{text,quote});input.value='';input.dataset.quote='';input.placeholder='输入消息...';
+    }
+    function sendImage(){const f=document.getElementById('imgFile').files[0];if(!f)return;const r=new FileReader();r.onload=e=>addMsg('me',{image:e.target.result,text:'[图片]'});r.readAsDataURL(f);document.getElementById('imgFile').value='';}
+    function sendSticker(){if(DB.stickers.length===0){alert('请先添加表情包！');return;}addMsg('me',{sticker:DB.stickers[Math.floor(Math.random()*DB.stickers.length)],text:'[表情]'});}
+    function markRead(){DB.chats.forEach(m=>{if(m.type==='me')m.read=true;});save();}
+    function showTyping(){document.getElementById('typingIndicator').classList.add('show');}
+    function hideTyping(){document.getElementById('typingIndicator').classList.remove('show');}
+    function toggleVoice(){DB.voiceMode=!DB.voiceMode;document.getElementById('msgInput').style.display=DB.voiceMode?'none':'block';document.getElementById('voiceBtn').style.display=DB.voiceMode?'block':'none';}
+    function startVoice(){document.getElementById('voiceBtn').textContent='录音中...';}
+    function stopVoice(){document.getElementById('voiceBtn').textContent='按住说话';addMsg('me',{text:'[语音]'});}
+    function toggleSecret(){DB.secret=!DB.secret;}
+    function renderQuickReplies(){document.getElementById('quickReplyBar').innerHTML=DB.settings.quickReplies.map(r=>`<div class="quick-reply-chip" onclick="sendQuickReply('${r}')">${r}</div>`).join('');}
+    function sendQuickReply(t){document.getElementById('msgInput').value=t;sendMsg();}
+    function updateStreak(){const today=new Date().toISOString().split('T')[0];if(DB.settings.lastChatDate!==today){const y=new Date(Date.now()-86400000).toISOString().split('T')[0];DB.settings.streak=DB.settings.lastChatDate===y?DB.settings.streak+1:1;DB.settings.lastChatDate=today;save();}}
+
+    function showGameMenu(){document.getElementById('modalBox').innerHTML=`<button class="close" onclick="closeModal()">✕</button><h3>🎮</h3><button class="btn" onclick="closeModal();gameRPS()">✊ 猜拳</button><button class="btn" onclick="closeModal();gameDice()">🎲 骰子</button><button class="btn" onclick="closeModal();gameCoin()">🪙 硬币</button><button class="btn" onclick="closeModal();gameFortune()">🥢 抽签</button><button class="btn" onclick="closeModal();gameTarot()">🔮 塔罗</button><button class="btn secondary" onclick="closeModal();transfer()">💰 转账</button><button class="btn secondary" onclick="closeModal();sendGift()">🎁 盲盒</button>`;document.getElementById('modalOverlay').classList.add('show');}
+
+    function gameRPS(){document.getElementById('modalBox').innerHTML=`<button class="close" onclick="closeModal()">✕</button><h3>猜拳</h3>${['石头','剪刀','布'].map(c=>`<button class="btn" onclick="rpsResult('${c}')">${c}</button>`).join('')}`;document.getElementById('modalOverlay').classList.add('show');}
+    function rpsResult(u){const b=['石头','剪刀','布'][Math.floor(Math.random()*3)];let r=u===b?'平局':(u==='石头'&&b==='剪刀')||(u==='剪刀'&&b==='布')||(u==='布'&&b==='石头')?'你赢了🎉':'你输了~';document.getElementById('modalBox').innerHTML=`<button class="close" onclick="closeModal()">✕</button><h3>${r}</h3><p>你:${u} | 对方:${b}</p><button class="btn" onclick="closeModal();gameRPS()">再来</button>`;}
+    function gameDice(){const n=Math.floor(Math.random()*6)+1;document.getElementById('modalBox').innerHTML=`<button class="close" onclick="closeModal()">✕</button><h3>${['⚀','⚁','⚂','⚃','⚄','⚅'][n-1]} ${n}点</h3><button class="btn" onclick="closeModal();gameDice()">再掷</button>`;document.getElementById('modalOverlay').classList.add('show');}
+    function gameCoin(){const r=Math.random()<0.5?'正面':'反面';document.getElementById('modalBox').innerHTML=`<button class="close" onclick="closeModal()">✕</button><h3>${r}</h3><button class="btn" onclick="closeModal();gameCoin()">再抛</button>`;document.getElementById('modalOverlay').classList.add('show');}
+    function gameFortune(){const f=['大吉🎉','中吉✨','小吉🌸','末吉💪','凶😅'];document.getElementById('modalBox').innerHTML=`<button class="close" onclick="closeModal()">✕</button><h3>${f[Math.floor(Math.random()*f.length)]}</h3><button class="btn" onclick="closeModal();gameFortune()">再抽</button>`;document.getElementById('modalOverlay').classList.add('show');}
+    function gameTarot(){const c=['愚者','魔术师','女祭司','皇后','皇帝','恋人','力量','星星'];document.getElementById('modalBox').innerHTML=`<button class="close" onclick="closeModal()">✕</button><h3>🃏 ${c[Math.floor(Math.random()*c.length)]}</h3><button class="btn" onclick="closeModal();gameTarot()">再抽</button>`;document.getElementById('modalOverlay').classList.add('show');}
+
+    function transfer(){document.getElementById('modalBox').innerHTML=`<button class="close" onclick="closeModal()">✕</button><h3>转账给${DB.partner.name}</h3>${avatarHTML(DB.partner.avatar,50,DB.partner.accessory)}<input id="tAmt" type="number" placeholder="金额" style="font-size:22px;"><input id="tNote" placeholder="留言"><button class="btn" onclick="confirmTransfer()">确认</button>`;document.getElementById('modalOverlay').classList.add('show');}
+    function confirmTransfer(){const a=document.getElementById('tAmt').value;const n=document.getElementById('tNote').value;if(!a||isNaN(a))return alert('请输入金额');document.getElementById('modalBox').innerHTML=`<button class="close" onclick="closeModal()">✕</button><h3>¥${a}</h3><input id="tPwd" type="password" placeholder="密码(123456)"><button class="btn" onclick="doTransfer('${a}','${n}')">支付</button>`;}
+    function doTransfer(a,n){if(document.getElementById('tPwd').value!=='123456')return alert('密码错误！');closeModal();addMsg('me',{transfer:a,note:n,text:`转账¥${a}`});}
+
+    function sendGift(){
+      const gifts=[{icon:'🌹',text:'一束玫瑰花',amount:0},{icon:'🧸',text:'一只泰迪熊',amount:0},{icon:'💎',text:'一颗钻石',amount:88},{icon:'🎂',text:'一个生日蛋糕',amount:0},{icon:'💐',text:'一捧花束',amount:0},{icon:'🍫',text:'一盒巧克力',amount:0},{icon:'💍',text:'一枚戒指',amount:520},{icon:'🎁',text:'神秘礼物',amount:Math.floor(Math.random()*100)}];
+      const g=gifts[Math.floor(Math.random()*gifts.length)];
+      addMsg('me',{gift:g,text:`🎁 ${g.text}`});
+    }
+
+    function doPat(){const t=document.createElement('div');t.className='pat-toast';t.textContent='我'+DB.settings.patText;document.body.appendChild(t);setTimeout(()=>t.remove(),2000);}
+    function viewPartnerMoments(){alert('查看对方朋友圈（功能已集成）');}
+
+    function openDiary(){
+      document.getElementById('modalBox').innerHTML=`<button class="close" onclick="closeModal()">✕</button><h3>📔 共享日记</h3><div style="max-height:200px;overflow-y:auto;">${DB.diary.map(d=>`<div style="text-align:left;padding:6px;background:#fce4ec;border-radius:8px;margin:4px 0;"><b>${d.date}</b><br>我：${d.me||'未写'}<br>对方：${d.partner||'未写'}</div>`).join('')}</div><input id="diaryInput" placeholder="今天想写什么？"><button class="btn" onclick="addDiary()">写日记</button>`;
+      document.getElementById('modalOverlay').classList.add('show');
+    }
+    function addDiary(){const t=document.getElementById('diaryInput').value.trim();if(!t)return;const today=new Date().toISOString().split('T')[0];let d=DB.diary.find(x=>x.date===today);if(!d){d={date:today,me:'',partner:''};DB.diary.push(d);}d.me=t;d.partner=DB.cards[Math.floor(Math.random()*DB.cards.length)];save();openDiary();}
+
+    function openSearch(){
+      document.getElementById('modalBox').innerHTML=`<button class="close" onclick="closeModal()">✕</button><h3>🔍 搜索</h3><input id="searchInput" placeholder="输入关键词"><div id="searchResults" style="max-height:250px;overflow-y:auto;text-align:left;"></div><button class="btn" onclick="doSearch()">搜索</button>`;
+      document.getElementById('modalOverlay').classList.add('show');
+    }
+    function doSearch(){const kw=document.getElementById('searchInput').value.trim().toLowerCase();if(!kw)return;const results=DB.chats.filter(m=>m.text&&m.text.toLowerCase().includes(kw));document.getElementById('searchResults').innerHTML=results.map(m=>`<div style="padding:6px;border-bottom:1px solid #f0e0e5;">${m.time} ${m.type==='me'?'我':'对方'}: ${m.text}</div>`).join('')||'无结果';}
+
+    function changeChatBg(){const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.onchange=function(){const f=inp.files[0];if(f){const r=new FileReader();r.onload=e=>{DB.settings.chatBg=e.target.result;save();openScreen('chat');};r.readAsDataURL(f);}};inp.click();}
+
+    function manageAnniversaries(){
+      document.getElementById('modalBox').innerHTML=`<button class="close" onclick="closeModal()">✕</button><h3>📅 纪念日</h3>${DB.anniversaries.map((a,i)=>`<div style="display:flex;justify-content:space-between;padding:6px;">${a.title} - ${a.date}<span onclick="delAnniversary(${i})" style="color:#ff4757;cursor:pointer;">✕</span></div>`).join('')}<input id="annTitle" placeholder="名称"><input id="annDate" type="date"><button class="btn" onclick="addAnniversary()">添加</button>`;
+      document.getElementById('modalOverlay').classList.add('show');
+    }
+    function addAnniversary(){const t=document.getElementById('annTitle').value.trim();const d=document.getElementById('annDate').value;if(!t||!d)return;DB.anniversaries.push({title:t,date:d});save();manageAnniversaries();}
+    function delAnniversary(i){DB.anniversaries.splice(i,1);save();manageAnniversaries();}
+    function checkAnniversaries(){const today=new Date().toISOString().split('T')[0];DB.anniversaries.forEach(a=>{if(a.date===today&&!a.notified){addMsg('other',{text:`📅 今天是${a.title}！记得庆祝哦~💕`});a.notified=true;save();}});}
+
+    function manageScheduled(){
+      document.getElementById('modalBox').innerHTML=`<button class="close" onclick="closeModal()">✕</button><h3>⏰ 定时消息</h3>${DB.scheduled.map((s,i)=>`<div style="display:flex;justify-content:space-between;padding:6px;">${s.time} - ${s.text}<span onclick="delScheduled(${i})" style="color:#ff4757;cursor:pointer;">✕</span></div>`).join('')}<input id="schedTime" type="time"><input id="schedText" placeholder="消息内容"><button class="btn" onclick="addScheduled()">添加</button>`;
+      document.getElementById('modalOverlay').classList.add('show');
+    }
+    function addScheduled(){const t=document.getElementById('schedTime').value;const txt=document.getElementById('schedText').value.trim();if(!t||!txt)return;DB.scheduled.push({time:t,text:txt});save();manageScheduled();startScheduledChecker();}
+    function delScheduled(i){DB.scheduled.splice(i,1);save();manageScheduled();}
+    function startScheduledChecker(){clearInterval(DB.scheduledTimer);DB.scheduledTimer=setInterval(()=>{const now=`${String(new Date().getHours()).padStart(2,'0')}:${String(new Date().getMinutes()).padStart(2,'0')}`;DB.scheduled.forEach((s,i)=>{if(s.time===now&&!s.sent){addMsg('me',{text:s.text});s.sent=true;save();}});},30000);}
+    startScheduledChecker();
+
+    function setHolidayMsg(){const m=prompt('节日祝福语',DB.settings.holidayMsg);if(m){DB.settings.holidayMsg=m;save();}}
+    function checkHoliday(){const d=new Date();const m=d.getMonth()+1;const day=d.getDate();const holidays={'2-14':'情人节','8-14':'七夕','12-24':'平安夜','12-25':'圣诞节','1-1':'元旦','12-31':'跨年夜'};const h=holidays[`${m}-${day}`];if(h&&!DB._lastHoliday||DB._lastHoliday!==h){addMsg('other',{text:`🎉 ${h}快乐！${DB.settings.holidayMsg}`});DB._lastHoliday=h;}}
+
+    function showStats(){
+      const self=DB.chats.filter(m=>m.type==='me').length;
+      const other=DB.chats.filter(m=>m.type==='other').length;
+      const words={};DB.chats.forEach(m=>{if(m.text){m.text.split('').forEach(c=>{words[c]=words[c]?words[c]+1:1;});}});
+      const top=Object.entries(words).sort((a,b)=>b[1]-a[1]).slice(0,5);
+      document.getElementById('modalBox').innerHTML=`<button class="close" onclick="closeModal()">✕</button><h3>📊 统计</h3><p>我发送：${self}条</p><p>对方发送：${other}条</p><p>高频词：${top.map(w=>`${w[0]}(${w[1]})`).join(' ')}</p><p>连续聊天：${DB.settings.streak}天</p><p>亲密度：Lv.${Math.floor(DB.intimacy/50)+1}</p>`;
+      document.getElementById('modalOverlay').classList.add('show');
+    }
+
+    function editProfile(){
+      document.getElementById('modalBox').innerHTML=`<button class="close" onclick="closeModal()">✕</button><h3>编辑资料</h3>${avatarHTML(DB.user.avatar,60,DB.user.accessory)}<input id="euName" value="${DB.user.name}"><input id="euStatus" value="${DB.user.status}"><input id="euSig" value="${DB.user.signature}"><label class="btn secondary" style="display:block;">换头像<input type="file" id="uAvFile" accept="image/*" style="display:none;" onchange="changeUA()"></label><button class="btn" onclick="saveProfile()">保存</button>`;
+      document.getElementById('modalOverlay').classList.add('show');
+    }
+    function changeUA(){const f=document.getElementById('uAvFile').files[0];if(f){const r=new FileReader();r.onload=e=>{DB.user.avatar=e.target.result;save();editProfile();};r.readAsDataURL(f);}}
+    function saveProfile(){DB.user.name=document.getElementById('euName').value.trim()||DB.user.name;DB.user.status=document.getElementById('euStatus').value.trim()||DB.user.status;DB.user.signature=document.getElementById('euSig').value.trim();save();closeModal();}
+
+    function editPartner(){
+      document.getElementById('modalBox').innerHTML=`<button class="close" onclick="closeModal()">✕</button><h3>编辑对方</h3>${avatarHTML(DB.partner.avatar,60,DB.partner.accessory)}<input id="epName" value="${DB.partner.name}"><input id="epStatus" value="${DB.partner.status}"><input id="epSig" value="${DB.partner.signature}"><label class="btn secondary" style="display:block;">换头像<input type="file" id="pAvFile" accept="image/*" style="display:none;" onchange="changePA()"></label><button class="btn" onclick="savePartner()">保存</button>`;
+      document.getElementById('modalOverlay').classList.add('show');
+    }
+    function changePA(){const f=document.getElementById('pAvFile').files[0];if(f){const r=new FileReader();r.onload=e=>{DB.partner.avatar=e.target.result;save();editPartner();};r.readAsDataURL(f);}}
+    function savePartner(){DB.partner.name=document.getElementById('epName').value.trim()||DB.partner.name;DB.partner.status=document.getElementById('epStatus').value.trim()||DB.partner.status;DB.partner.signature=document.getElementById('epSig').value.trim();save();closeModal();openScreen('chat');}
+
+    function showAccessory(){
+      const acc=['','兔耳朵','猫耳朵','皇冠','蝴蝶结','星星'];
+      document.getElementById('modalBox').innerHTML=`<button class="close" onclick="closeModal()">✕</button><h3>挂件</h3>我：${acc.map(a=>`<button class="btn ${DB.user.accessory===a?'':'secondary'}" onclick="setMyAcc('${a}')">${a||'无'}</button>`).join('')}<br>对方：${acc.map(a=>`<button class="btn ${DB.partner.accessory===a?'':'secondary'}" onclick="setPartnerAcc('${a}')">${a||'无'}</button>`).join('')}`;
+      document.getElementById('modalOverlay').classList.add('show');
+    }
+    function setMyAcc(a){DB.user.accessory=a;save();showAccessory();}
+    function setPartnerAcc(a){DB.partner.accessory=a;save();showAccessory();}
+
+    function customTheme(){const c=['#ffb6c1','#ffd6e0','#e8d5f5','#d5e8f5','#ffe5d9','#ff9eac','#c4b5fd','#fad0c4'];document.getElementById('modalBox').innerHTML=`<button class="close" onclick="closeModal()">✕</button><h3>主题</h3>${c.map(x=>`<div style="width:35px;height:35px;border-radius:50%;background:${x};display:inline-block;cursor:pointer;margin:4px;border:3px solid ${DB.settings.theme===x?'#333':'transparent'};" onclick="setTheme('${x}')"></div>`).join('')}<input type="color" id="cc" value="${DB.settings.theme}"><button class="btn" onclick="setTheme(document.getElementById('cc').value)">应用</button>`;document.getElementById('modalOverlay').classList.add('show');}
+    function setTheme(c){DB.settings.theme=c;document.documentElement.style.setProperty('--pink-light',c);document.querySelectorAll('.topbar').forEach(t=>t.style.background=`linear-gradient(135deg,${c},#ff9eac)`);save();closeModal();}
+
+    function setAutoMoment(){document.getElementById('modalBox').innerHTML=`<button class="close" onclick="closeModal()">✕</button><h3>发圈间隔(分钟)</h3><input id="ai" type="number" value="${DB.settings.autoMomentInterval}"><button class="btn" onclick="saveAI()">保存</button>`;document.getElementById('modalOverlay').classList.add('show');}
+    function saveAI(){const v=parseInt(document.getElementById('ai').value);if(v&&v>=1){DB.settings.autoMomentInterval=v;save();closeModal();}}
+
+    function setPatText(){const p=['拍了拍对方','拍了拍对方的脸','拍了拍对方的头','戳了戳对方','捏了捏对方的脸'];document.getElementById('modalBox').innerHTML=`<button class="close" onclick="closeModal()">✕</button><h3>拍一拍</h3>${p.map(x=>`<button class="btn ${DB.settings.patText===x?'':'secondary'}" onclick="savePat('${x}')">${x}</button>`).join('')}<input id="cp" placeholder="自定义"><button class="btn" onclick="savePat(document.getElementById('cp').value)">自定义</button>`;document.getElementById('modalOverlay').classList.add('show');}
+    function savePat(t){if(t){DB.settings.patText=t;save();closeModal();}}
+
+    function setQuickReplies(){document.getElementById('modalBox').innerHTML=`<button class="close" onclick="closeModal()">✕</button><h3>快捷回复</h3>${DB.settings.quickReplies.map((r,i)=>`<div>${r}<span onclick="delQR(${i})" style="color:#ff4757;cursor:pointer;">✕</span></div>`).join('')}<input id="nqr"><button class="btn" onclick="addQR()">添加</button>`;document.getElementById('modalOverlay').classList.add('show');}
+    function addQR(){const t=document.getElementById('nqr').value.trim();if(t){DB.settings.quickReplies.push(t);save();setQuickReplies();}}
+    function delQR(i){DB.settings.quickReplies.splice(i,1);save();setQuickReplies();}
+
+    function manageCards(){document.getElementById('modalBox').innerHTML=`<button class="close" onclick="closeModal()">✕</button><h3>字卡</h3>${DB.cards.map((c,i)=>`<div>${c}<span onclick="delCard(${i})" style="color:#ff4757;cursor:pointer;">✕</span></div>`).join('')}<input id="nc"><label class="btn secondary">txt导入<input type="file" id="cf" accept=".txt" style="display:none;" onchange="importCards()"></label><button class="btn" onclick="addCard()">添加</button>`;document.getElementById('modalOverlay').classList.add('show');}
+    function addCard(){const t=document.getElementById('nc').value.trim();if(t){DB.cards.push(t);save();manageCards();}}
+    function delCard(i){DB.cards.splice(i,1);save();manageCards();}
+    function importCards(){const f=document.getElementById('cf').files[0];if(f){const r=new FileReader();r.onload=e=>{DB.cards=[...new Set([...DB.cards,...e.target.result.split(/[\n,，]/).map(s=>s.trim()).filter(s=>s)])];save();manageCards();};r.readAsText(f);}}
+
+    function manageStickers(){const imgs=DB.stickers.filter(s=>s.startsWith('data:'));document.getElementById('modalBox').innerHTML=`<button class="close" onclick="closeModal()">✕</button><h3>表情包</h3>${imgs.map((s,i)=>`<div style="position:relative;display:inline-block;"><img src="${s}" style="width:50px;height:50px;object-fit:cover;border-radius:8px;"><span onclick="delSticker(${DB.stickers.indexOf(s)})" style="position:absolute;top:-6px;right:-6px;color:#ff4757;cursor:pointer;">✕</span></div>`).join('')}<label class="btn secondary">上传图片/GIF<input type="file" id="sf" accept="image/*" style="display:none;" onchange="importSticker()"></label>`;document.getElementById('modalOverlay').classList.add('show');}
+    function importSticker(){const f=document.getElementById('sf').files[0];if(f){const r=new FileReader();r.onload=e=>{DB.stickers.push(e.target.result);save();manageStickers();};r.readAsDataURL(f);}}
+    function delSticker(i){DB.stickers.splice(i,1);save();manageStickers();}
+
+    function toggleNight(){DB.settings.nightMode=!DB.settings.nightMode;document.body.style.filter=DB.settings.nightMode?'invert(0.9) hue-rotate(180deg)':'none';document.getElementById('nightLabel').textContent=DB.settings.nightMode?'开':'关';save();}
+    function updateSettings(){document.getElementById('nightLabel').textContent=DB.settings.nightMode?'开':'关';document.body.style.filter=DB.settings.nightMode?'invert(0.9) hue-rotate(180deg)':'none';}
+    function exportData(){const b=new Blob([JSON.stringify(DB)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='pinkchat_backup.json';a.click();}
+    function importData(){const inp=document.createElement('input');inp.type='file';inp.accept='.json';inp.onchange=function(){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=function(e){try{Object.assign(DB,JSON.parse(e.target.result));save();alert('恢复成功！');openScreen('chat');}catch(err){alert('格式错误');}};r.readAsText(f);};inp.click();}
+    function closeModal(){document.getElementById('modalOverlay').classList.remove('show');}
+
+    function enterApp(){document.getElementById('splash').classList.add('hide');setTimeout(()=>document.getElementById('splash').style.display='none',600);openScreen('chat');}
+    function initSplash(){document.getElementById('splashTitle').textContent=['欢迎回家','终于来找我了？','等你很久啦'][Math.floor(Math.random()*3)];document.getElementById('splashStatus').textContent=`${DB.partner.name} · ${DB.partner.status}`;document.getElementById('splashCard').textContent=DB.cards[Math.floor(Math.random()*DB.cards.length)];}
+
+    document.documentElement.style.setProperty('--pink-light',DB.settings.theme||'#ffb6c1');
+    document.querySelectorAll('.topbar').forEach(t=>t.style.background=`linear-gradient(135deg,${DB.settings.theme||'#ffb6c1'},#ff9eac)`);
+    initSplash();updateSettings();updateIntimacy();
+  </script>
+</body>
+</html>
